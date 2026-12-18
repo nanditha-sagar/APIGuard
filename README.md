@@ -199,7 +199,7 @@ apiguard/
 
 ### 1. Clone and Configure Environment
 ```bash
-git clone https://github.com/<your-username>/apiguard.git
+git clone https://github.com/nanditha-sagar/APIGuard
 cd apiguard
 cp .env.example .env
 cp frontend/.env.example frontend/.env
