@@ -132,6 +132,8 @@ erDiagram
 
 ## Screenshots
 
+See [docs/screenshots/README.md](docs/screenshots/README.md) for a detailed index of each view.
+
 ### Overview Dashboard
 ![Overview Dashboard](docs/screenshots/dashboard.png)
 
@@ -199,14 +201,14 @@ apiguard/
 
 ### 1. Clone and Configure Environment
 ```bash
-git clone https://github.com/nanditha-sagar/APIGuard
-cd apiguard
+git clone https://github.com/nanditha-sagar/APIGuard.git
+cd APIGuard
 cp .env.example .env
 cp frontend/.env.example frontend/.env
 ```
 Update `JWT_SECRET_KEY` and `DATABASE_URL` in `.env` with strong local values (never commit `.env`).
 
-### 2. Backend Setup
+### 2. Backend Setup (Python 3.11+)
 ```bash
 python -m venv .venv
 # Windows PowerShell:
@@ -219,13 +221,19 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 Swagger UI is available at `http://localhost:8000/docs` and health check at `http://localhost:8000/health`.
 
-### 3. Frontend Setup
+### 3. Frontend Setup (Node.js 22.22+ / 24+)
 ```bash
 cd frontend
 npm ci
 npm run dev
 ```
 The dashboard runs at `http://localhost:5173`.
+
+### 4. Optional: Seed Synthetic Traffic
+To populate a local workspace with 2,000 reproducible synthetic logs (90% normal, 10% anomalous):
+```bash
+python -m scripts.seed_logs --count 2000 --anomaly-rate 0.1 --seed 42
+```
 
 ---
 
@@ -248,6 +256,7 @@ Expected response:
 
 ### Troubleshooting
 - **Port 3306 already in use on Windows/host**: `docker-compose.yml` intentionally omits a host port mapping for `mysql` so an existing local MySQL server on port `3306` does not conflict. The `app` container connects internally via `mysql:3306`.
+- **`Access denied for user 'apiguard'` on startup**: Ensure `DATABASE_URL` and `MYSQL_PASSWORD` in `.env` match the password stored when the `mysql_data` volume was first initialized.
 - **Docker MySQL Test Database (Port 3307)**: `docker-compose.test.yml` exposes an isolated MySQL 8 test database on `127.0.0.1:3307` so integration tests never touch development data.
 - **Persistent Data**: Database state is persisted in the `mysql_data` Docker volume and per-user ML artifacts are mounted at `./app/ml/artifacts:/app/app/ml/artifacts`.
 - **Slow PyPI downloads during `docker compose build`**: The Dockerfile uses extended pip timeouts/retries (`--default-timeout=300 --retries 10`).

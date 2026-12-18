@@ -3,14 +3,14 @@ services:
     image: mysql:8.0
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-Vijjus.c01}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-apiguard}
       MYSQL_USER: ${MYSQL_USER:-apiguard}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-apiguard}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-Vijjus.c01}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD:-root} || exit 1"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD:-Vijjus.c01} || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 15
