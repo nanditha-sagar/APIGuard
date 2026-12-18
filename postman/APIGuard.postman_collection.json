@@ -1,0 +1,384 @@
+{
+  "info": {
+    "_postman_id": "9f3b8b20-1c4e-4b7f-a8e2-4f9e2b1d7c01",
+    "name": "APIGuard API Collection",
+    "description": "End-to-end Postman collection for APIGuard (Health, Ingest, Query, Model, Test Cases, Stats).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "anomaly_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has status, model_loaded, db', () => {",
+                  "  pm.expect(body).to.have.property('status');",
+                  "  pm.expect(body).to.have.property('model_loaded');",
+                  "  pm.expect(body).to.have.property('db');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ingest",
+      "item": [
+        {
+          "name": "POST Log (Normal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"GET\",\n  \"endpoint\": \"/api/v1/products\",\n  \"status_code\": 200,\n  \"latency_ms\": 120.5,\n  \"payload_size_bytes\": 256,\n  \"request_timestamp\": \"2025-01-15T14:10:00Z\",\n  \"ip_address\": \"10.0.1.12\",\n  \"user_id\": \"user_101\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/logs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has log_id and anomaly', () => {",
+                  "  pm.expect(body).to.have.property('log_id');",
+                  "  pm.expect(body.anomaly).to.have.property('is_anomaly');",
+                  "  pm.expect(body.anomaly).to.have.property('score');",
+                  "  pm.expect(body.anomaly).to.have.property('flags');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Log (Anomaly)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"POST\",\n  \"endpoint\": \"/api/v1/users\",\n  \"status_code\": 500,\n  \"latency_ms\": 12500.0,\n  \"payload_size_bytes\": 210000,\n  \"request_timestamp\": \"2025-01-15T03:14:22Z\",\n  \"ip_address\": \"10.0.0.14\",\n  \"user_id\": \"u_123\",\n  \"request_headers\": {\"content-type\": \"application/json\"},\n  \"payload_preview\": \"{\\\"email\\\":\\\"a@b.com\\\"}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/logs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Detected as anomaly with flags', () => {",
+                  "  pm.expect(body.anomaly.is_anomaly).to.eql(true);",
+                  "  pm.expect(body.anomaly.flags).to.include('5xx_status');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Log (Invalid 422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"GET\",\n  \"endpoint\": \"/api/v1/products\",\n  \"status_code\": 999,\n  \"latency_ms\": -10,\n  \"request_timestamp\": \"2025-01-15T14:00:00Z\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/logs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 422', () => pm.response.to.have.status(422));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Logs Batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"logs\": [\n    {\n      \"method\": \"GET\",\n      \"endpoint\": \"/api/v1/products\",\n      \"status_code\": 200,\n      \"latency_ms\": 110.0,\n      \"payload_size_bytes\": 256,\n      \"request_timestamp\": \"2025-01-15T14:00:00Z\"\n    },\n    {\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/orders\",\n      \"status_code\": 201,\n      \"latency_ms\": 180.0,\n      \"payload_size_bytes\": 512,\n      \"request_timestamp\": \"2025-01-15T14:05:00Z\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/logs/batch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has accepted, rejected, anomaly_count', () => {",
+                  "  pm.expect(body).to.have.property('accepted');",
+                  "  pm.expect(body).to.have.property('rejected');",
+                  "  pm.expect(body).to.have.property('anomaly_count');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Query",
+      "item": [
+        {
+          "name": "GET Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/logs?page=1&page_size=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Paginated logs shape', () => {",
+                  "  pm.expect(body).to.have.property('page');",
+                  "  pm.expect(body).to.have.property('total');",
+                  "  pm.expect(body.items).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Anomalies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/anomalies?page=1&page_size=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has items array', () => pm.expect(body.items).to.be.an('array'));",
+                  "if (body.items.length > 0) {",
+                  "  pm.collectionVariables.set('anomaly_id', String(body.items[0].id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Anomaly Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/anomalies/{{anomaly_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has log and test_cases', () => {",
+                  "  pm.expect(body).to.have.property('log');",
+                  "  pm.expect(body.test_cases).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Model",
+      "item": [
+        {
+          "name": "POST Model Train",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"window_size\": 2000,\n  \"contamination\": 0.05\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/model/train"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 422 if insufficient logs', () => {",
+                  "  pm.expect([200, 422]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Model Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/model/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has loaded field', () => pm.expect(pm.response.json()).to.have.property('loaded'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Test Cases",
+      "item": [
+        {
+          "name": "POST Generate Test Case",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/anomalies/{{anomaly_id}}/generate-test-case"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has suggested_request', () => pm.expect(body).to.have.property('suggested_request'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Test Cases",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/test-cases?page=1&page_size=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has items array', () => pm.expect(pm.response.json().items).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        {
+          "name": "GET Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has summary fields', () => {",
+                  "  pm.expect(body).to.have.property('total_logs');",
+                  "  pm.expect(body).to.have.property('total_anomalies');",
+                  "  pm.expect(body).to.have.property('anomaly_rate');",
+                  "  pm.expect(body).to.have.property('top_flagged_endpoints');",
+                  "  pm.expect(body).to.have.property('flag_distribution');",
+                  "  pm.expect(body).to.have.property('anomalies_by_hour');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

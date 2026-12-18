@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+*.env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ML artifacts (including per-user model directories)
+app/ml/artifacts/*.joblib
+app/ml/artifacts/*.pkl
+app/ml/artifacts/**/*.joblib
+app/ml/artifacts/**/*.pkl
+app/ml/artifacts/user_*/
+
+# Logs
+*.log
+logs/
+
+# Docker
+docker-compose.override.yml
+
+# Database
+*.sqlite
+*.sqlite3
+*.db
+coverage.xml
+junit.xml
+wheelhouse/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+frontend/playwright-report/
+frontend/test-results/
+e2e_test.db
+e2e_artifacts/
+*.tsbuildinfo
+app/ml/artifacts/
